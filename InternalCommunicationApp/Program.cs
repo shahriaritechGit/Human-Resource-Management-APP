@@ -3,7 +3,28 @@ using InternalCommunicationApp.Hubs;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using StackExchange.Redis;
+using InternalCommunicationApp.Helpers.HR.Attendance;
 
+
+
+if (args is ["facetest", var official])                  
+{
+    using var camera = new OpenCvSharp.VideoCapture(0);  
+    using var frame = new OpenCvSharp.Mat();             
+
+    for (var i = 0; i < 20; i++) camera.Read(frame);     
+    if (frame.Empty())                                   
+    {
+        Console.WriteLine("Camera not available. Close other apps using it.");
+        return;                                         
+    }
+
+    OpenCvSharp.Cv2.ImEncode(".jpg", frame, out var live);
+    File.WriteAllBytes("live_debug.jpg", live);
+    using var helper = new FaceMatchHelper(Path.Combine(AppContext.BaseDirectory, "AiModels")); 
+    Console.WriteLine(helper.Compare(File.ReadAllBytes(official), live));                      
+    return;                                              
+}
 var builder = WebApplication.CreateBuilder(args);
 
 // Razor Pages
