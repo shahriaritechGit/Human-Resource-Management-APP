@@ -9,5 +9,8 @@ namespace InternalCommunicationApp.Models.HR.Attendance
         public Point2f? LastPoint { get; set; } // previous face centre, needed to detect a crossing
         public string Name { get; set; } = "Unknown";   // recognised employee
         public string Status { get; set; } = "-";       // last crossing: IN or OUT
+
+        public double LiveSum { get; set; }    // total of liveness scores
+        public int LiveCount { get; set; }     // number of checks done
     }
 }
