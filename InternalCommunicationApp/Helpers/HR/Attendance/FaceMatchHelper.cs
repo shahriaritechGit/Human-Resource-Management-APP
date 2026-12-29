@@ -5,7 +5,7 @@ namespace InternalCommunicationApp.Helpers.HR.Attendance;
 
 public sealed class FaceMatchHelper : IDisposable      // load once and reuse to save RAM
 {
-    private const double Threshold = 0.363;            // starting value; tune with your own staff
+    private const double Threshold = 0.363;            // stating value; tune with your own staff
     private readonly FaceDetectorYN _detector;         // finds faces (YuNet)
     private readonly FaceRecognizerSF _recognizer;     // describes faces (SFace)
     private readonly object _lock = new();             // the models are shared, so one request at a time

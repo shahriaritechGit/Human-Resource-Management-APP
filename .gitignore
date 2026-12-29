@@ -151,7 +151,12 @@ _TeamCity*
 coverage*.json
 coverage*.xml
 coverage*.info
-
+# employee face photos
+**/Employees/
+# test photo of a face
+official.jpg
+# saved webcam frame
+live_debug.jpg
 # Visual Studio code coverage results
 *.coverage
 *.coveragexml
