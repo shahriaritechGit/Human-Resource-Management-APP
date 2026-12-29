@@ -14,7 +14,7 @@ public sealed class FaceMatchHelper : IDisposable      // load once and reuse to
     {
         _detector = FaceDetectorYN.Create(             // load the detector
             Path.Combine(modelFolder, "face_detection_yunet_2026may.onnx"),
-            "", new Size(320, 320), 0.9f, 0.3f, 10);   // size, min confidence, overlap limit, max candidates
+            "", new Size(320, 320), 0.9f, 0.3f, 5000);   // size, min confidence, overlap limit, max candidates
         _recognizer = FaceRecognizerSF.Create(         // load the recognizer
             Path.Combine(modelFolder, "face_recognition_sface_2021dec.onnx"), "");
     }
@@ -34,7 +34,7 @@ public sealed class FaceMatchHelper : IDisposable      // load once and reuse to
         }
     }
 
-    private Mat? Embed(byte[] bytes)                   // image bytes -> face embedding
+    public Mat? Embed(byte[] bytes)                   // image bytes -> face embedding
     {
         using var img = Cv2.ImDecode(bytes, ImreadModes.Color);  // decode JPG/PNG
         if (img.Empty()) return null;                            // not a readable image
@@ -56,6 +56,56 @@ public sealed class FaceMatchHelper : IDisposable      // load once and reuse to
         return feature.Clone();                        // copy, or the next call overwrites it
     }
 
+    public List<Rect> DetectBoxes(Mat frame)                // positions of all faces in a frame
+    {
+        lock (_lock)                                        // the detector is shared
+        {
+            _detector.SetInputSize(frame.Size());           // match the frame size
+            using var faces = new Mat();                    // one row per face
+            _detector.Detect(frame, faces);                 // detect all faces
+            var boxes = new List<Rect>(faces.Rows);         // result list
+            for (var r = 0; r < faces.Rows; r++)            // read x, y, width, height
+            {            
+                boxes.Add(new Rect((int)faces.At<float>(r, 0), (int)faces.At<float>(r, 1),
+                                   (int)faces.At<float>(r, 2), (int)faces.At<float>(r, 3)));
+                
+            }
+            return boxes;
+        }
+    }
+
+    public string Identify(Mat frame, Rect box, IReadOnlyDictionary<string, Mat> people) // who is in this box?
+    {
+        lock (_lock)                                             // models are shared
+        {
+            _detector.SetInputSize(frame.Size());                // match the frame size
+            using var faces = new Mat();                         // detected faces
+            _detector.Detect(frame, faces);                      // find faces and landmarks
+            for (var r = 0; r < faces.Rows; r++)                 // find the face belonging to this box
+            {
+                var centre = new Point((int)(faces.At<float>(r, 0) + faces.At<float>(r, 2) / 2),
+                                       (int)(faces.At<float>(r, 1) + faces.At<float>(r, 3) / 2));
+                if (!box.Contains(centre) || !FaceQualityHelper.IsUsable(faces, r)) continue; // wrong or poor face
+
+                using var row = faces.Row(r);                    // this face's data
+                using var aligned = new Mat();                   // straightened crop
+                _recognizer.AlignCrop(frame, row, aligned);      // align the face
+                using var feature = new Mat();                   // its embedding
+                _recognizer.Feature(aligned, feature);           // compute it
+
+                string name = "Unknown";                         // default answer
+                double best = 0, second = 0;                     // two highest scores
+                foreach (var (person, known) in people)          // compare with everyone
+                {
+                    var score = feature.Dot(known) / (Cv2.Norm(feature) * Cv2.Norm(known));
+                    if (score > best) { second = best; best = score; name = person; } // new leader
+                    else if (score > second) second = score;     // new runner-up
+                }
+                return best >= Threshold && best - second >= 0.05 ? name : "Unknown"; // reject close calls
+            }
+            return "Unknown";                                    // no usable face
+        }
+    }
     public void Dispose()                              // free native memory
     {
         _detector.Dispose();
