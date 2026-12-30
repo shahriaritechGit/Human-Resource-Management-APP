@@ -1,5 +1,4 @@
 using HumanResourceMgt.Models.HR.Attendance;    // track and rule models
-using InternalCommunicationApp.Models.HR.Attendance;
 using OpenCvSharp;                                      // camera and drawing
 using System.Text.Json;
 namespace HumanResourceMgt.Helpers.HR.Attendance;
