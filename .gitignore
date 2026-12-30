@@ -487,6 +487,9 @@ $RECYCLE.BIN/
 *.swp
 .azure
 
+cameras.json
+appsettings.json
+doors.json
 # Local application configuration / secrets
 InternalCommunicationApp/appsettings.Development.json
 InternalCommunicationApp/appsettings.Local.json
