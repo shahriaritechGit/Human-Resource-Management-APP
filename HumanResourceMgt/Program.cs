@@ -2,7 +2,7 @@ using HumanResourceMgt.Data;
 using HumanResourceMgt.Hubs;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using StackExchange.Redis;
+using StackExchange.Redis;//redis
 using HumanResourceMgt.Helpers.HR.Attendance;
 
 
